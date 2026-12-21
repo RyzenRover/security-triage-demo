@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TEST_CASES } from "../data/testCases";
+import { isPatrolLog } from "../engine/patrolLog";
 import { triageInput } from "../engine/triage";
 import type { ShiftLogItem, TriageResult } from "../types";
 import { TriageOutput } from "./TriageOutput";
@@ -11,9 +12,10 @@ const CUSTOM_SAMPLE =
 interface WorkbenchProps {
   shiftLog: ShiftLogItem[];
   onAddToLog: (rawInput: string, result: TriageResult) => void;
+  onOpenActivity: (rawInput: string) => void;
 }
 
-export function Workbench({ shiftLog, onAddToLog }: WorkbenchProps) {
+export function Workbench({ shiftLog, onAddToLog, onOpenActivity }: WorkbenchProps) {
   const [rawInput, setRawInput] = useState(TEST_CASES[0]!.rawInput);
   const [selectedCase, setSelectedCase] = useState<string | null>("TC-01");
   const [result, setResult] = useState<TriageResult | null>(null);
@@ -36,6 +38,13 @@ export function Workbench({ shiftLog, onAddToLog }: WorkbenchProps) {
   }
 
   function runTriage() {
+    if (isPatrolLog(rawInput)) {
+      setResult(null);
+      setNotice(
+        "This is a multi-line patrol log, so it was not scored as a single incident. Open the Daily Activity Report to keep routine All Secure hours separate from any exception.",
+      );
+      return;
+    }
     const next = triageInput(rawInput);
     setResult(next);
     setNotice(
@@ -72,7 +81,8 @@ export function Workbench({ shiftLog, onAddToLog }: WorkbenchProps) {
         </div>
         <p className="lede">
           Load a synthetic case or paste a custom shift note, voice dictation, raw alert, or
-          forwarded email snippet. The engine treats every input as untrusted data.
+          forwarded email snippet. Hourly patrol logs open in the Daily Activity Report. The
+          engine treats every input as untrusted data.
         </p>
 
         <div className="chip-row" role="list">
@@ -123,8 +133,24 @@ export function Workbench({ shiftLog, onAddToLog }: WorkbenchProps) {
           placeholder="Paste a shift note, voice dictation, raw alert, or forwarded email snippet."
         />
 
+        {isPatrolLog(rawInput) ? (
+          <p className="notice">
+            This looks like a patrol log. Routine All Secure hours should be read in the Daily
+            Activity Report, not scored as one incident.
+          </p>
+        ) : null}
+
         <div className="button-row">
-          <button type="button" className="btn btn-primary" onClick={runTriage}>
+          {isPatrolLog(rawInput) ? (
+            <button type="button" className="btn btn-primary" onClick={() => onOpenActivity(rawInput)}>
+              Open Daily Activity Report
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={isPatrolLog(rawInput) ? "btn" : "btn btn-primary"}
+            onClick={runTriage}
+          >
             Run Triage
           </button>
           <button type="button" className="btn" onClick={copyMarkdown} disabled={!result}>

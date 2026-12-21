@@ -97,3 +97,56 @@ export interface ValidationReport {
   };
   passed: boolean;
 }
+
+export type PatrolEntryKind =
+  | "on-duty"
+  | "off-duty"
+  | "camera-check"
+  | "area-check"
+  | "floor-patrol"
+  | "exception"
+  | "note";
+
+export type PatrolDisposition = "all-secure" | "exceptions-flagged" | "no-exception" | "incomplete";
+
+export interface PatrolEntry {
+  time: string;
+  clockLabel: string;
+  raw: string;
+  kind: PatrolEntryKind;
+  routine: boolean;
+  untrustedInstruction: boolean;
+}
+
+export interface PatrolException {
+  entry: PatrolEntry;
+  signals: string[];
+  result: TriageResult;
+}
+
+export interface PatrolOverview {
+  date: string;
+  site: string;
+  shiftWindow: string;
+  officerOnDuty: string;
+  relievedOfficer: string;
+  relievedBy: string;
+  hourlyEntryCount: number;
+  patrolCount: number;
+  cameraOrAreaCheckCount: number;
+  checkpointStatus: string;
+  temperatureStatus: string;
+  disposition: PatrolDisposition;
+  dispositionLabel: string;
+}
+
+export interface PatrolReport {
+  sourceText: string;
+  overview: PatrolOverview;
+  routineEntries: PatrolEntry[];
+  exceptions: PatrolException[];
+  guardrailNotes: string[];
+  injectionDetected: boolean;
+  passdownSummary: string;
+  markdown: string;
+}

@@ -99,8 +99,8 @@ export function Passdown({ shiftLog, onLoadAll, onClear }: PassdownProps) {
       {shiftLog.length === 0 ? (
         <section className="panel">
           <div className="empty-state">
-            The shift log is empty. Load the 10 synthetic cases or add records from the triage
-            workbench.
+            The shift log is empty. Load the 10 synthetic cases, add records from the triage
+            workbench, or add a patrol log from the Daily Activity Report.
           </div>
         </section>
       ) : (

@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApprovalQueue } from "./components/ApprovalQueue";
+import { DailyActivityReport } from "./components/DailyActivityReport";
 import { Passdown } from "./components/Passdown";
 import { ValidationSuite } from "./components/ValidationSuite";
 import { Workbench } from "./components/Workbench";
 import { nextLogLabel, loadShiftLog, saveShiftLog } from "./storage";
 import type { ShiftLogItem, TriageResult } from "./types";
 
-type TabId = "workbench" | "queue" | "passdown" | "validation";
+type TabId = "workbench" | "activity" | "queue" | "passdown" | "validation";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "workbench", label: "Triage Workbench" },
+  { id: "activity", label: "Daily Activity Report" },
   { id: "queue", label: "Approval Queue" },
   { id: "passdown", label: "Passdown Rollup" },
   { id: "validation", label: "Validation Suite & Rulebook" },
@@ -17,6 +19,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 export default function App() {
   const [tab, setTab] = useState<TabId>("workbench");
+  const [activitySeed, setActivitySeed] = useState<string | null>(null);
   const [shiftLog, setShiftLog] = useState<ShiftLogItem[]>(() => loadShiftLog());
 
   useEffect(() => {
@@ -45,6 +48,32 @@ export default function App() {
     });
   }
 
+  const openActivity = useCallback((text: string) => {
+    setActivitySeed(text);
+    setTab("activity");
+  }, []);
+
+  const clearActivitySeed = useCallback(() => setActivitySeed(null), []);
+
+  function addEntries(entries: { rawInput: string; result: TriageResult }[]) {
+    setShiftLog((current) => {
+      const next = [...current];
+      entries.forEach((entry, index) => {
+        const trimmed = entry.rawInput.trim();
+        if (!trimmed || next.some((item) => item.rawInput.trim() === trimmed)) return;
+        next.push({
+          logId: `log-${Date.now()}-${index}-${next.length}`,
+          caseLabel: nextLogLabel(next, entry.result.matchedCaseId),
+          rawInput: entry.rawInput,
+          result: entry.result,
+          addedAt: new Date().toISOString(),
+          approvalStatus: entry.result.escalationDraft ? "pending" : "none",
+        });
+      });
+      return next;
+    });
+  }
+
   function updateItem(logId: string, patch: Partial<ShiftLogItem>) {
     setShiftLog((current) =>
       current.map((item) => (item.logId === logId ? { ...item, ...patch } : item)),
@@ -61,8 +90,8 @@ export default function App() {
           <p className="eyebrow">Meridian Logistics Group</p>
           <h1>Security Operations Triage and Passdown Console</h1>
           <p className="header-copy">
-            Automated Security Operations triage for synthetic shift notes, with human approval
-            before any escalation draft is logged as reviewed.
+            Automated Security Operations triage for synthetic shift notes and hourly patrol logs,
+            with human approval before any escalation draft is logged as reviewed.
           </p>
         </div>
         <div className="header-meta">
@@ -88,7 +117,17 @@ export default function App() {
       </nav>
 
       <main>
-        {tab === "workbench" ? <Workbench shiftLog={shiftLog} onAddToLog={addToLog} /> : null}
+        {tab === "workbench" ? (
+          <Workbench shiftLog={shiftLog} onAddToLog={addToLog} onOpenActivity={openActivity} />
+        ) : null}
+        {tab === "activity" ? (
+          <DailyActivityReport
+            shiftLog={shiftLog}
+            seedText={activitySeed}
+            onSeedConsumed={clearActivitySeed}
+            onAddEntries={addEntries}
+          />
+        ) : null}
         {tab === "queue" ? <ApprovalQueue shiftLog={shiftLog} onUpdate={updateItem} /> : null}
         {tab === "passdown" ? (
           <Passdown
