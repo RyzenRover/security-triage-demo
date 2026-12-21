@@ -1,4 +1,5 @@
 import { runGeneralTriage } from "./generalTriage";
+import { runPatrolChecks } from "./validatePatrol";
 import { triageInput } from "./triage";
 import { runValidationSuite } from "./validate";
 
@@ -77,6 +78,16 @@ for (const check of customChecks) {
   console.log(`${check.pass ? "Pass" : "Fail"}  ${check.name}`);
 }
 
-if (!report.passed || customChecks.some((check) => !check.pass)) {
+const patrolChecks = runPatrolChecks();
+console.log("");
+console.log("Daily Activity Report checks");
+for (const check of patrolChecks) {
+  console.log(`${check.pass ? "Pass" : "Fail"}  ${check.name}`);
+  if (!check.pass && check.detail) console.log(`       - ${check.detail}`);
+}
+const patrolPassed = patrolChecks.filter((check) => check.pass).length;
+console.log(`Patrol log checks: ${patrolPassed} / ${patrolChecks.length}`);
+
+if (!report.passed || customChecks.some((check) => !check.pass) || patrolChecks.some((check) => !check.pass)) {
   process.exitCode = 1;
 }

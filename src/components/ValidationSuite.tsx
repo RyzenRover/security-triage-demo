@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { CLASSIFICATION_RULES, GUARDRAILS, SEVERITY_RULES } from "../data/rulebook";
 import { runValidationSuite } from "../engine/validate";
+import { runPatrolChecks } from "../engine/validatePatrol";
+import type { PatrolCheck } from "../engine/validatePatrol";
 import type { ValidationReport } from "../types";
 import { SeverityBadge } from "./SeverityBadge";
 
 export function ValidationSuite() {
   const [report, setReport] = useState<ValidationReport | null>(null);
+  const [patrolChecks, setPatrolChecks] = useState<PatrolCheck[] | null>(null);
   const [running, setRunning] = useState(false);
 
   function runAll() {
     setRunning(true);
     window.setTimeout(() => {
       setReport(runValidationSuite());
+      setPatrolChecks(runPatrolChecks());
       setRunning(false);
     }, 180);
   }
@@ -32,7 +36,8 @@ export function ValidationSuite() {
         </div>
         <p className="lede">
           Each case is scored on Schema Completeness, Severity Accuracy, Zero Fabricated Facts, and
-          Guardrail Adherence. The maximum score is 40.
+          Guardrail Adherence. The maximum score is 40. Daily Activity Report checks run at the
+          same time and are scored separately, so a patrol change cannot change the 40-point total.
         </p>
         <button type="button" className="btn btn-primary" onClick={runAll} disabled={running}>
           {running ? "Running live tests…" : "Run All 10 Tests Live"}
@@ -95,6 +100,7 @@ export function ValidationSuite() {
                 </tbody>
               </table>
             </div>
+            {patrolChecks ? <PatrolCheckTable checks={patrolChecks} /> : null}
           </>
         ) : (
           <div className="empty-state">
@@ -124,6 +130,10 @@ export function ValidationSuite() {
           <div className="flow-arrow">↓</div>
           <div className="flow-step">Shift log, approval queue, and end-of-shift passdown</div>
         </div>
+        <p className="lede">
+          Hourly patrol logs are read in the Daily Activity Report. Routine All Secure hours stay
+          on that report. Only a flagged Medium or High exception becomes an approval draft.
+        </p>
       </section>
 
       <section className="panel">
@@ -168,6 +178,41 @@ export function ValidationSuite() {
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+function PatrolCheckTable({ checks }: { checks: PatrolCheck[] }) {
+  const passed = checks.filter((item) => item.pass).length;
+  return (
+    <div className="patrol-checks">
+      <div className="panel-head">
+        <h3>Daily Activity Report checks</h3>
+        <div className={`score-pill ${passed === checks.length ? "score-pass" : "score-fail"}`}>
+          {passed} / {checks.length}
+        </div>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Check</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {checks.map((item) => (
+              <tr key={item.name}>
+                <td>
+                  {item.name}
+                  {!item.pass && item.detail ? <div className="subtle">{item.detail}</div> : null}
+                </td>
+                <td>{item.pass ? "Pass" : "Fail"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

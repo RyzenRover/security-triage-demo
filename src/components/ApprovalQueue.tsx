@@ -42,7 +42,8 @@ export function ApprovalQueue({ shiftLog, onUpdate }: ApprovalQueueProps) {
         {queue.length === 0 ? (
           <div className="empty-state">
             No Medium or High drafts are waiting. Add a Medium or High incident from the triage
-            workbench, or load the synthetic cases from the passdown tab.
+            workbench, add a flagged patrol exception from the Daily Activity Report, or load the
+            synthetic cases from the passdown tab.
           </div>
         ) : (
           <ul className="queue-list">
